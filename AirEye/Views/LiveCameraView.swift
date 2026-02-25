@@ -71,9 +71,24 @@ struct LiveCameraView: View {
 
           // Controls Area
           HStack(spacing: 40) {
-            // Spacer to balance layout
-            Spacer()
-              .frame(width: 50)
+            // Demo Button
+            VStack(spacing: 6) {
+              Button {
+                analyzeDemoImages()
+              } label: {
+                Image(systemName: "photo.stack.fill")
+                  .font(.title)
+                  .foregroundColor(.white)
+                  .frame(width: 50, height: 50)
+                  .clipShape(Circle())
+              }
+              .disabled(isAnalyzing)
+
+              Text("Demo Images")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.white)
+            }
 
             // Capture Button
             Button {
@@ -91,14 +106,21 @@ struct LiveCameraView: View {
             }
 
             // Gallery Button
-            PhotosPicker(selection: $selectedItems, matching: .images) {
-              Image(systemName: "photo.on.rectangle")
-                .font(.title)
-                .foregroundColor(.white)
-                .frame(width: 50, height: 50)
-                .clipShape(Circle())
+            VStack(spacing: 6) {
+              PhotosPicker(selection: $selectedItems, matching: .images) {
+                Image(systemName: "photo.on.rectangle")
+                  .font(.title)
+                  .foregroundColor(.white)
+                  .frame(width: 50, height: 50)
+                  .clipShape(Circle())
+              }
+              .disabled(isAnalyzing)
+
+              Text("Gallery")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.white)
             }
-            .disabled(isAnalyzing)
 
           }
           .padding(.bottom, 10)
@@ -123,16 +145,16 @@ struct LiveCameraView: View {
             })
 
         }
-          
-          ToolbarItem(placement: .topBarTrailing) {
 
-            NavigationLink(
-              destination: GuideView(),
-              label: {
-                Image(systemName: "questionmark")
-              })
+        ToolbarItem(placement: .topBarTrailing) {
 
-          }
+          NavigationLink(
+            destination: GuideView(),
+            label: {
+              Image(systemName: "questionmark")
+            })
+
+        }
       }
       .onChange(of: cameraManager.capturedImage) { newImage in
         if newImage != nil {
@@ -175,6 +197,32 @@ struct LiveCameraView: View {
       await MainActor.run {
         self.galleryResults = results
         self.selectedItems = []  // Reset selection
+        self.isAnalyzing = false
+        if !results.isEmpty {
+          self.showGalleryResults = true
+        }
+      }
+    }
+  }
+
+  private func analyzeDemoImages() {
+    let demoAssetNames = ["GoodExample", "MediumExample", "BadExample"]
+    isAnalyzing = true
+    galleryResults = []
+
+    Task {
+      var results: [GalleryResult] = []
+
+      for assetName in demoAssetNames {
+        if let uiImage = UIImage(named: assetName),
+          let aqi = await predictAQI(for: uiImage)
+        {
+          results.append(GalleryResult(image: uiImage, aqi: aqi))
+        }
+      }
+
+      await MainActor.run {
+        self.galleryResults = results
         self.isAnalyzing = false
         if !results.isEmpty {
           self.showGalleryResults = true
