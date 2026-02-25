@@ -123,6 +123,16 @@ struct LiveCameraView: View {
             })
 
         }
+          
+          ToolbarItem(placement: .topBarTrailing) {
+
+            NavigationLink(
+              destination: GuideView(),
+              label: {
+                Image(systemName: "questionmark")
+              })
+
+          }
       }
       .onChange(of: cameraManager.capturedImage) { newImage in
         if newImage != nil {
